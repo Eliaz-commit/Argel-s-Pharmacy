@@ -1,0 +1,23 @@
+{% extends "owner_base.html" %}
+{% block title %}Stock{% endblock %}
+{% block phone %}
+<h1>Stock</h1>
+<form method="get" class="row no-print">
+  <input name="q" value="{{ q }}" placeholder="Search items" aria-label="Search items">
+  <button>Search</button>
+</form>
+{% for r in rows %}
+<section class="person">
+  <h2><a href="/items/{{ r.item.id }}">{{ r.item.brand_name }} {{ r.item.strength_form }}</a></h2>
+  <div class="stat"><span>In stock</span><strong>{{ r.item.qty }}
+    {% if r.item.reorder_level is not none and r.item.qty <= r.item.reorder_level %}<span class="tag warn">Low</span>{% endif %}</strong></div>
+  <div class="stat"><span>Last counted</span><span>{% if r.last_count %}{{ r.last_count.name }}, {{ r.last_count.at|ph }}{% else %}<span class="muted">never</span>{% endif %}</span></div>
+  {% for b in r.batches %}
+  <div class="stat"><span>Batch {{ b.lot_no }}{% if b.expiry_date %} · exp. {{ b.expiry_date|phdate }}{% if b.expiry_date < today %} <span class="tag bad">Expired</span>{% endif %}{% endif %}
+    <br><span class="muted">Received by {{ b.received_by_name }}, {{ b.received_at|ph }}</span></span><strong>{{ b.qty }}</strong></div>
+  {% endfor %}
+</section>
+{% else %}
+<p class="card muted">No items found.</p>
+{% endfor %}
+{% endblock %}

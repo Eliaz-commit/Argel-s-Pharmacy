@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Sell · {{ store_name }}{% endblock %}
+{% block head %}<meta name="csrf" content="{{ csrf_token() }}">{% endblock %}
+{% block content %}
+<div class="sell">
+  <section>
+    <label for="search">Scan a barcode or type an item name</label>
+    <input id="search" autocomplete="off" autofocus placeholder="e.g. biogesic or paracetamol">
+    <div id="results" class="results" aria-live="polite"></div>
+
+    <div class="table-wrap card" style="padding:0;margin-top:1rem">
+      <table class="cart">
+        <thead><tr><th>Item</th><th class="num">Price</th><th>Qty</th><th class="num">Total</th><th></th></tr></thead>
+        <tbody id="cart"><tr><td colspan="5" class="muted">No items yet.</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <aside class="card">
+    <div class="muted">Total</div>
+    <div id="total" class="total">₱0.00</div>
+    <label for="cash">Cash received (₱)</label>
+    <input id="cash" inputmode="decimal" autocomplete="off">
+    <div id="change" class="change" aria-live="polite"></div>
+    <p id="rx-box" hidden><label class="inline"><input type="checkbox" id="rx"> I checked the prescription</label></p>
+
+    <div id="override" hidden class="card" style="background:#fffaeb">
+      <strong>Owner approval</strong>
+      <label for="ov-owner">Owner</label>
+      <select id="ov-owner">{% for o in owners %}<option value="{{ o.id }}">{{ o.name }}</option>{% endfor %}</select>
+      <label for="ov-pin">Owner's PIN</label>
+      <input id="ov-pin" type="password" inputmode="numeric" autocomplete="off">
+      <label for="ov-reason">Reason</label>
+      <input id="ov-reason" autocomplete="off">
+    </div>
+
+    <div id="errors" class="flash error" role="alert" hidden></div>
+    <div id="done" class="flash" role="status" hidden></div>
+    <div class="actions">
+      <button id="complete" class="big">Complete sale</button>
+      <button id="clear" class="secondary">Clear</button>
+    </div>
+  </aside>
+</div>
+
+{% if recent %}
+<h2>Today's latest sales</h2>
+<div class="table-wrap"><table>
+  <tr><th>#</th><th>Time</th><th>Cashier</th><th class="num">Total</th><th></th></tr>
+  {% for s in recent %}
+  <tr class="{{ 'void' if s.voided_at }}"><td><a href="/sales/{{ s.id }}">{{ s.id }}</a></td><td>{{ s.sold_at|ph }}</td>
+    <td>{{ s.cashier }}</td><td class="num">{{ s.total_centavos|pesos }}</td>
+    <td>{% if s.voided_at %}Voided{% else %}<a href="/sales/{{ s.id }}/slip" target="_blank">Slip</a>{% endif %}</td></tr>
+  {% endfor %}
+</table></div>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='sell.js') }}"></script>{% endblock %}

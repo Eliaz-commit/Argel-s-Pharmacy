@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Alerts</h1>
+
+<h2>Expired: do not sell <span class="tag bad">{{ expired|length }}</span></h2>
+{% macro batch_table(rows, expired) %}
+<div class="table-wrap"><table>
+  <tr><th>Item</th><th>Batch</th><th>Expiry</th><th class="num">{{ 'Days ago' if expired else 'Days left' }}</th><th class="num">Qty</th><th></th></tr>
+  {% for r in rows %}
+  <tr>
+    <td><a href="/items/{{ r.item_id }}">{{ r.brand_name }} {{ r.strength_form }}</a></td>
+    <td>{{ r.lot_no }}</td>
+    <td>{{ r.expiry_date|phdate }}</td>
+    <td class="num">{{ -r.days_left if expired else r.days_left }}</td>
+    <td class="num">{{ r.qty }}</td>
+    <td>{% if current_user.role == 'owner' %}<a href="/write-off?batch={{ r.id }}">Write off</a>{% endif %}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="6" class="muted">None.</td></tr>
+  {% endfor %}
+</table></div>
+{% endmacro %}
+{{ batch_table(expired, true) }}
+
+<h2>Expiring within {{ warn_days }} days <span class="tag warn">{{ expiring|length }}</span></h2>
+{{ batch_table(expiring, false) }}
+
+<h2>Low stock <span class="tag warn">{{ low|length }}</span></h2>
+<div class="table-wrap"><table>
+  <tr><th>Item</th><th class="num">In stock</th><th class="num">Reorder at</th></tr>
+  {% for i in low %}
+  <tr><td><a href="/items/{{ i.id }}">{{ i.brand_name }} {{ i.strength_form }}</a></td>
+    <td class="num">{{ i.qty }}</td><td class="num">{{ i.reorder_level }}</td></tr>
+  {% else %}
+  <tr><td colspan="3" class="muted">None.</td></tr>
+  {% endfor %}
+</table></div>
+{% endblock %}

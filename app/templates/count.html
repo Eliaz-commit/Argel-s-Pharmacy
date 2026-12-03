@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Count stock</h1>
+{% if not item %}
+<form method="get" class="row">
+  <input name="q" value="{{ q }}" placeholder="Scan or type the item to count" aria-label="Item to count" autofocus>
+  <div class="actions" style="margin:0"><button>Find</button></div>
+</form>
+{% for r in results %}
+<p><a class="button secondary" href="/count?item={{ r.id }}">{{ r.brand_name }} {{ r.strength_form }} · {{ r.qty }} in stock</a></p>
+{% else %}{% if q %}<p class="muted">No item found.</p>{% endif %}{% endfor %}
+{% else %}
+<div class="card">
+  <h2 style="margin-top:0">{{ item.brand_name }} {{ item.strength_form }}</h2>
+  <p>{% if last_count %}Last counted by <strong>{{ last_count.name }}</strong>, {{ last_count.at|ph }}{% else %}<span class="muted">Not counted yet.</span>{% endif %}
+    · <a href="/count">Count another item</a></p>
+</div>
+<p class="hint">Count what is on the shelf for each batch and enter the number. If it is different from the system, pick a reason.</p>
+{% for b in batches %}
+<form method="post" class="card">
+  {{ csrf_field() }}
+  <input type="hidden" name="item" value="{{ item.id }}"><input type="hidden" name="batch" value="{{ b.id }}">
+  <strong>Batch {{ b.lot_no }}</strong>{% if b.expiry_date %} · exp. {{ b.expiry_date|phdate }}{% endif %}
+  · system says <strong>{{ b.qty }}</strong> <span class="muted">(received by {{ b.received_by_name }})</span>
+  <div class="row">
+    <div><label for="counted-{{ b.id }}">Counted</label>
+      <input id="counted-{{ b.id }}" name="counted" inputmode="numeric" required
+        value="{{ form.counted if form.batch == b.id|string else '' }}"></div>
+    <div><label for="reason-{{ b.id }}">Reason if different</label>
+      <select id="reason-{{ b.id }}" name="reason">
+        <option value="">(only needed if different)</option>
+        {% for r in reasons %}<option {{ 'selected' if form.batch == b.id|string and form.reason == r }}>{{ r }}</option>{% endfor %}
+      </select></div>
+    <div><label for="note-{{ b.id }}">Note <span class="hint">(optional)</span></label>
+      <input id="note-{{ b.id }}" name="note" value="{{ form.note if form.batch == b.id|string else '' }}"></div>
+  </div>
+  <div class="actions"><button>Save count</button></div>
+</form>
+{% else %}
+<p class="card muted">No batches received for this item yet.</p>
+{% endfor %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+<form method="post" action="{{ action }}" class="card">
+  {{ csrf_field() }}
+  {% for k, v in (fields or {}).items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+  <input type="hidden" name="confirmed" value="1">
+  <h1>{{ title }}</h1>
+  <p>{{ message }}</p>
+  {% if reason_label %}
+  <label for="reason">{{ reason_label }}</label>
+  <textarea id="reason" name="reason" required>{{ reason or '' }}</textarea>
+  {% endif %}
+  <div class="actions">
+    <button class="{{ 'danger' if danger else '' }}">{{ confirm_label or 'Yes, continue' }}</button>
+    <a class="button secondary" href="{{ back or '/' }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

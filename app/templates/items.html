@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Items</h1>
+<form method="get" class="row no-print">
+  <input name="q" value="{{ q }}" placeholder="Search by name, generic name or barcode" aria-label="Search items" autofocus>
+  {% if show_inactive %}<input type="hidden" name="inactive" value="1">{% endif %}
+  <div class="actions" style="margin:0">
+    <button>Search</button>
+    {% if current_user.role == 'owner' %}<a class="button secondary" href="/items/new">Add item</a>{% endif %}
+  </div>
+</form>
+<p class="muted">
+  {% if show_inactive %}Showing all items, including ones no longer sold. <a href="/items?q={{ q|urlencode }}">Hide them</a>
+  {% else %}<a href="/items?inactive=1&q={{ q|urlencode }}">Show items no longer sold</a>{% endif %}
+  {% if rows|length >= limit %} · Showing the first {{ limit }}. Search to narrow the list.{% endif %}
+</p>
+<div class="table-wrap"><table>
+  <tr><th>Item</th><th>Generic</th><th>Barcode</th><th class="num">Price</th><th class="num">In stock</th><th></th></tr>
+  {% for i in rows %}
+  <tr class="{{ '' if i.active else 'muted' }}">
+    <td><a href="/items/{{ i.id }}">{{ i.brand_name }} {{ i.strength_form }}</a>
+      {% if i.rx_required %}<span class="tag rx">Rx</span>{% endif %}
+      {% if not i.active %}<span class="tag">Not sold</span>{% endif %}
+      {% if i.reorder_level is not none and i.qty <= i.reorder_level %}<span class="tag warn">Low</span>{% endif %}</td>
+    <td>{{ i.generic_name }}</td>
+    <td>{{ i.barcode or '' }}</td>
+    <td class="num">{{ i.price_centavos|pesos }}</td>
+    <td class="num">{{ i.qty }} {{ i.unit }}</td>
+    <td>{% if current_user.role == 'owner' %}<a href="/items/{{ i.id }}/edit">Edit</a>{% endif %}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="6">No items found.{% if current_user.role == 'owner' %} <a href="/items/new">Add one</a>.{% endif %}</td></tr>
+  {% endfor %}
+</table></div>
+{% endblock %}

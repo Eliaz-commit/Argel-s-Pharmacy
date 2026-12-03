@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<form method="post" class="card phone">
+  {{ csrf_field() }}
+  <input type="hidden" name="batch" value="{{ b.id }}">
+  <h1>Write off stock</h1>
+  <p>{{ b.label }} · batch <strong>{{ b.lot_no }}</strong>{% if b.expiry_date %} · expiry {{ b.expiry_date|phdate }}{% endif %} · <strong>{{ b.qty }}</strong> in stock</p>
+  <label for="qty">How many to write off</label>
+  <input id="qty" name="qty" inputmode="numeric" value="{{ form.qty or b.qty }}" required>
+  <label for="reason">Reason</label>
+  <input id="reason" name="reason" value="{{ form.reason or '' }}" placeholder="Expired, damaged, recalled…" required>
+  <div class="actions"><button class="danger">Continue</button><a class="button secondary" href="/alerts">Cancel</a></div>
+</form>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Sign in · {{ store_name }}{% endblock %}
+{% block content %}
+<form method="post" class="card phone">
+  {{ csrf_field() }}
+  <h1>{{ store_name }}: sign in</h1>
+  <label for="user_id">Your name</label>
+  <select id="user_id" name="user_id" required>
+    <option value="">Pick your name…</option>
+    {% for u in users %}<option value="{{ u.id }}" {{ 'selected' if u.id|string == selected }}>{{ u.name }}</option>{% endfor %}
+  </select>
+  <label for="pin">PIN</label>
+  <input id="pin" name="pin" type="password" inputmode="numeric" autocomplete="current-password" pattern="[0-9]{4,6}" required>
+  <div class="actions"><button class="big">Sign in</button></div>
+</form>
+{% endblock %}
+{# Signed out: forget the owner pages saved on this phone. #}
+{% block scripts %}<script>if ("caches" in window) caches.delete("owner-pages-v1");</script>{% endblock %}

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Sale #{{ sale.id }} {% if sale.voided_at %}<span class="tag bad">Voided</span>{% endif %}</h1>
+<div class="card">
+  <p>{{ sale.sold_at|ph }} · Cashier: <strong>{{ sale.cashier }}</strong>
+    {% if sale.rx_confirmed %} · <span class="tag rx">Prescription checked</span>{% endif %}</p>
+  {% if sale.voided_at %}
+  <p class="flash error">Voided by {{ sale.voided_by_name }} on {{ sale.voided_at|ph }}. Reason: {{ sale.void_reason }}</p>
+  {% endif %}
+  <div class="table-wrap"><table>
+    <tr><th>Item</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Total</th><th>Taken from batch</th></tr>
+    {% for l in lines %}
+    <tr>
+      <td>{{ l.brand_name }} {{ l.strength_form }}</td>
+      <td class="num">{{ l.qty }}</td>
+      <td class="num">{{ l.unit_price_centavos|pesos }}</td>
+      <td class="num">{{ l.line_total_centavos|pesos }}</td>
+      <td>{% for b in l.batches %}{{ b.lot_no }}: {{ b.qty }}{% if b.expiry_date %} <span class="muted">(exp. {{ b.expiry_date|phdate }})</span>{% endif %}
+        {% if b.override_name %}<br><span class="tag warn">Approved by {{ b.override_name }}: {{ b.reason }}</span>{% endif %}<br>{% endfor %}</td>
+    </tr>
+    {% endfor %}
+  </table></div>
+  <p class="stat"><span>Total</span><strong>{{ sale.total_centavos|pesos }}</strong></p>
+  <p class="stat"><span>Cash</span><span>{{ sale.cash_received_centavos|pesos }}</span></p>
+  <p class="stat"><span>Change</span><span>{{ sale.change_centavos|pesos }}</span></p>
+  <div class="actions">
+    <a class="button secondary" href="/sales/{{ sale.id }}/slip" target="_blank">Print slip</a>
+    {% if current_user.role == 'owner' and not sale.voided_at %}<a class="button danger" href="/sales/{{ sale.id }}/void">Void sale</a>{% endif %}
+  </div>
+</div>
+{% endblock %}

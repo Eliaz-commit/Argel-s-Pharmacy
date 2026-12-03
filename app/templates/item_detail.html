@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ item.brand_name }} {{ item.strength_form }}
+  {% if item.rx_required %}<span class="tag rx">Rx</span>{% endif %}
+  {% if not item.active %}<span class="tag">Not sold</span>{% endif %}</h1>
+<div class="card">
+  <p>{% if item.generic_name %}{{ item.generic_name }} · {% endif %}{{ item.price_centavos|pesos }} per {{ item.unit or 'unit' }}
+    {% if item.barcode %} · Barcode {{ item.barcode }}{% endif %}</p>
+  <p><strong>In stock: {{ total }}</strong>
+    {% if item.reorder_level is not none %} · Reorder at {{ item.reorder_level }}{% if total <= item.reorder_level %} <span class="tag warn">Low</span>{% endif %}{% endif %}</p>
+  <p>{% if last_count %}Last counted by <strong>{{ last_count.name }}</strong>, {{ last_count.at|ph }}{% else %}<span class="muted">Not counted yet.</span>{% endif %}</p>
+  <div class="actions">
+    <a class="button secondary" href="/count?item={{ item.id }}">Count this item</a>
+    {% if current_user.role == 'owner' %}<a class="button secondary" href="/items/{{ item.id }}/edit">Edit item</a>{% endif %}
+  </div>
+</div>
+
+<h2>Batches</h2>
+<div class="table-wrap"><table>
+  <tr><th>Batch</th><th>Expiry</th><th class="num">Qty</th><th>Received by</th><th>Received</th></tr>
+  {% for b in batches %}
+  <tr class="{{ 'muted' if b.qty == 0 }}">
+    <td>{{ b.lot_no }}</td>
+    <td>{% if b.expiry_date %}{{ b.expiry_date|phdate }}{% if b.expiry_date < today %} <span class="tag bad">Expired</span>{% endif %}{% else %}<span class="muted">No expiry</span>{% endif %}</td>
+    <td class="num">{{ b.qty }}</td>
+    <td>{{ b.received_by_name }}</td>
+    <td>{{ b.received_at|ph }}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="5" class="muted">No stock received yet. <a href="/receive">Receive a delivery</a>.</td></tr>
+  {% endfor %}
+</table></div>
+
+<h2>Stock history</h2>
+<div class="table-wrap"><table>
+  <tr><th>When</th><th>What</th><th>Batch</th><th class="num">Change</th><th>By</th><th>Reason / details</th></tr>
+  {% for m in history %}
+  <tr>
+    <td>{{ m.at|ph }}</td>
+    <td>{{ movement_label(m.type) }}</td>
+    <td>{{ m.lot_no }}</td>
+    <td class="num">{{ '%+d'|format(m.qty) if m.qty else '0' }}</td>
+    <td><strong>{{ m.user_name }}</strong></td>
+    <td>{{ m.reason }}
+      {% if m.counted_qty is not none %}<span class="muted">counted {{ m.counted_qty }}</span>{% endif %}
+      {% if m.override_name %}<span class="tag warn">Approved by {{ m.override_name }}</span>{% endif %}
+      {% if m.sale_id %}<a href="/sales/{{ m.sale_id }}">Sale #{{ m.sale_id }}</a>{% endif %}
+      {% if m.receipt_id %}<a href="/receipts/{{ m.receipt_id }}/correct">Delivery #{{ m.receipt_id }}</a>{% endif %}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="6" class="muted">No stock changes yet.</td></tr>
+  {% endfor %}
+</table></div>
+{% endblock %}

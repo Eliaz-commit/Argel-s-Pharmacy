@@ -1,0 +1,5 @@
+'use client';
+import { useActionState } from 'react';import { createCashEntryAction } from '@/lib/actions/business';
+import { Input } from '@/components/Input';import { Select } from '@/components/Select';import { Banner } from '@/components/Banner';import { Button } from '@/components/Button';
+export function CashEntryForm(){const [state,action]=useActionState(createCashEntryAction,null);return <form action={action} className="grid gap-3"><Banner messages={state?.errors}/>
+ <div className="grid gap-3 sm:grid-cols-3"><label className="grid gap-1">Type<Select name="kind"><option value="income">Income</option><option value="expense">Expense</option></Select></label><label className="grid gap-1">Amount<Input name="amount" peso required/></label><label className="grid gap-1">Description<Input name="note" required maxLength={500}/></label></div><div><Button pendingText="Recording…">Record entry</Button></div><p className="text-sm text-muted">Entries stay in the audit history. Correct an error with a compensating entry and a clear description.</p></form>;}

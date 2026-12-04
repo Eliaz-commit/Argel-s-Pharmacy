@@ -4,30 +4,32 @@
 
 ## Prerequisites
 
-- Windows 10/11 PC with Python 3.13 (`python --version`)
+- Windows 10/11 PC with Node.js 24 LTS (`node --version`) and pnpm (`pnpm --version`)
+- Internet for the first install and build only (packages and fonts); after that the app runs offline
 - Optional: USB barcode scanner, thermal receipt printer, a USB drive for backups
 - Optional for remote owner access: Tailscale installed on the PC and the owner's phone, both signed in to the same account
 
 ## Set up and run
 
 ```powershell
-python -m venv .venv
-.venv\Scripts\Activate.ps1
-pip install -r requirements.txt -r requirements-dev.txt
-python run.py
+pnpm install
+pnpm build
+pnpm start
 ```
 
-Open http://localhost:8000.
+Open http://localhost:8000. For development with live reload, use `pnpm dev` instead of build + start.
 
-On first run the app asks to create the **owner** account (name and PIN) and the backup folder. Data lives in `%LOCALAPPDATA%\TitoPOS\` (or `$env:TITOPOS_DATA`).
+On first run the app asks for the store name and the **owner** account (name and PIN). Then set the backup folder on **Backup**. Data lives in `%LOCALAPPDATA%\TitoPOS\` (or `$env:TITOPOS_DATA`), the same folder the Python build used.
 
 ## Automated checks
 
 ```powershell
-python -m pytest
+pnpm test
+pnpm typecheck
+pnpm lint
 ```
 
-Expected: all tests pass, including the money, FEFO, ledger, void, override, role, backup and restore tests named in [data-model.md](data-model.md) "Key rules".
+Expected: all three pass. The tests include the money, FEFO, ledger, void, override, role, backup and restore tests named in [data-model.md](data-model.md) "Key rules", ported from the 114 Python tests.
 
 ## Manual end-to-end validation (constitution: run before each release)
 
@@ -44,6 +46,12 @@ Expected: all tests pass, including the money, FEFO, ledger, void, override, rol
 11. **Backup and restore** (Story 8). Click "Back up now", make one more sale, then restore that backup. The extra sale is gone; everything before it is intact. A `pre_restore` backup exists.
 12. **Backup warning**. Point the backup folder at a missing drive and click "Back up now". The red banner appears on every page, and selling still works.
 13. **Export** (FR-021). Download `sales.csv`, `stock.csv` and `expiry.csv`. Each opens in Excel with ₱ amounts and the columns in [contracts/csv-exports.md](contracts/csv-exports.md).
+14. **Look and feel** (research decision 12). Check the sell screen at counter size (1280 px wide) and the owner pages at phone size (375 px):
+    - Nothing is cut off and there is no sideways scrolling.
+    - Every button is easy to tap.
+    - Amounts line up.
+    - Confirm dialogs say what will happen.
+    - The browser console shows no errors.
 
 ## Remote owner access (after validation)
 
@@ -51,4 +59,7 @@ Expected: all tests pass, including the money, FEFO, ledger, void, override, rol
 tailscale serve --bg 8000
 ```
 
-The owner opens the `https://<pc-name>.<tailnet>.ts.net` address on his phone, signs in, and taps "Add to Home Screen". Set Windows power options so the PC never sleeps while plugged in. Add a Task Scheduler task that runs `.venv\Scripts\pythonw.exe run.py` at logon.
+The owner opens the `https://<pc-name>.<tailnet>.ts.net` address on his phone, signs in, and taps "Add to Home Screen".
+
+- **Forms over Tailscale**: on that address, complete one form, such as changing the date on the day view or a void. If it is refused as coming from another site, add the address to `serverActions.allowedOrigins` in `next.config.ts` (research Risks 2).
+- **Start at logon**: run `scripts\install-startup.ps1` once. It starts the server at logon and stops the PC from sleeping while plugged in.

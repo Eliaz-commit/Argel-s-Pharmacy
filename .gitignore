@@ -1,7 +1,14 @@
+node_modules/
+.env
+.env.local
+.env.*.local
+.local-postgres/
+output/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+coverage/
 .venv/
-__pycache__/
-*.pyc
-.pytest_cache/
 *.db
 *.db-wal
 *.db-shm

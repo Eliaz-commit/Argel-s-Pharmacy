@@ -46,7 +46,7 @@ export const lowStock = async (db: Db) => (await all<{
     reorder_level: number;
     qty: number;
 }>(db, `SELECT i.*, COALESCE(SUM(m.qty), 0) AS qty
-     FROM products i LEFT JOIN batches b ON b.item_id = i.id LEFT JOIN stock_movement m ON m.batch_id = b.id
+     FROM products i JOIN batches b ON b.item_id = i.id LEFT JOIN stock_movement m ON m.batch_id = b.id
      WHERE i.active = 1 AND i.reorder_level IS NOT NULL
      GROUP BY i.id HAVING COALESCE(SUM(m.qty), 0) <= i.reorder_level
      ORDER BY lower(i.brand_name)`));

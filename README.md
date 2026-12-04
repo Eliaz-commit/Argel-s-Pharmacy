@@ -9,7 +9,7 @@ selling works with no internet. Design documents are in [specs/001-pharmacy-pos]
 a password. Everything you do is saved with your name. [Staff permissions guide](docs/staff-rbac.md).
 
 **Sell** (the first screen)
-1. Scan the barcode, or type part of the name (brand or generic) and tap the item. Scan again for one more.
+1. Type part of the name (brand or generic) and tap the item. If only one item matches, Enter adds it.
 2. Change a quantity with **−** and **+**, or remove a line.
 3. Type the cash the customer gave. The change shows in green.
 4. If an item needs a prescription, tick **I checked the prescription**.
@@ -32,13 +32,12 @@ Find the item, count each batch, and type what you counted. If it is different f
 - **Staff**: add profiles, set login codes and passwords, upload avatars, assign individual permissions,
   and deactivate people who leave. Their history stays.
 - **Items**: add items, change prices (past sales keep the old price), stop selling an item.
-- **Void a sale**: open the sale (Sell screen > latest sales, or Staff activity) and press **Void sale**.
+- **Void a sale**: open the sale (Sell screen > today's latest sales) and press **Void sale**.
 - **Write-off**: remove expired or damaged stock, with a reason. It stays in the item's history.
-- **Staff activity**: pick any day to see what each person did: sales, voids, deliveries, counts and write-offs.
 - **Sales summary**: totals, cash expected in the drawer, voids, top items, and downloads for Excel.
 - **Backup**: pick a folder on a USB drive or a second disk. The system backs up every day and shows a red
-  warning on every page if a backup is overdue or failed. **Restore** puts back an older copy. The current data
-  is backed up first.
+  warning on every page if a backup is overdue or failed. To restore, open the backup on the Backup page and
+  follow its steps: stop the POS, run the `pnpm db:restore` command shown, start the POS. The current data is kept.
 
 ## Setting up the counter PC
 

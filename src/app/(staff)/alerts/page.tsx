@@ -51,6 +51,7 @@ export default async function AlertsPage() {
       <Heading count={expiring.length} tone="expiring">Expiring within {(await getSetting(db, "expiry_warn_days", "90"))} days</Heading>
       <BatchTable rows={expiring} expired={false} owner={owner}/>
       <Heading count={low.length} tone="low">Low stock</Heading>
+      <p className="-mt-1 mb-3 text-body">Items you have received before whose stock is at or below their reorder level. Items never received are not listed.</p>
       <Table>
         <thead><tr><th>Item</th><th className="num">In stock</th><th className="num">Reorder at</th></tr></thead>
         <tbody>

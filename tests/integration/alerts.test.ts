@@ -25,6 +25,13 @@ describe("alerts", () => {
         expect(expiring.map((r) => [r.lot_no, r.days_left])).toEqual([["SOON", 30]]);
         expect((await lowStock(t.db)).map((i) => i.brand_name)).toEqual(["Biogesic"]);
     });
+    it("leaves out items never received, even at a reorder level of 0", async () => {
+        (await makeItem(t.db, { brand_name: "Never stocked", reorder_level: 0 }));
+        const sold = (await makeItem(t.db, { brand_name: "Sold out", reorder_level: 0 }));
+        (await receive(t.db, sold, { lot: "A", qty: 2 }));
+        (await writeOff(t.db, owner, (await batchId(t.db, sold, "A")), 2, "damaged"));
+        expect((await lowStock(t.db)).map((i) => i.brand_name)).toEqual(["Sold out"]);
+    });
     it("write-off is owner only, needs a reason, and cannot exceed the batch", async () => {
         const amox = (await makeItem(t.db, { brand_name: "Amoxil" }));
         (await receive(t.db, amox, { lot: "OLD", qty: 4, expiry: days(-7) }));

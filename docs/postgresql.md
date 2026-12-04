@@ -121,11 +121,12 @@ The Backup page now invokes `pg_dump --format=custom` and validates the archive 
 Configure PG_DUMP_PATH and PG_RESTORE_PATH if the tools are not on PATH. Failed or overdue backups
 still show a banner. Old SQLite .db files are not PostgreSQL archives.
 
-Restore is a maintenance operation: stop the POS, create a separate empty recovery database, restore
-the archive with `pg_restore --no-owner --exit-on-error --dbname=<recovery-database> <archive.dump>`,
-apply runtime permissions as the schema owner, and reconcile product counts, stock and sales totals.
-Use PGPASSWORD or a password file instead of placing passwords in shell arguments. After verification,
-switch DATABASE_URL to the recovery database and restart. Keep the current database for rollback.
+Restore with the POS stopped: `pnpm db:restore "<full path of the .dump file>"` (the Backup page shows
+the exact command for each file). It refuses to run while anything is connected to the POS database,
+renames the current database to `<name>_before_restore_<timestamp>`, creates a fresh one, restores the
+archive into it with `pg_restore --no-owner --exit-on-error` using `DATABASE_ADMIN_URL`, and prints
+product, staff and sales counts. If the restore fails, the new database is dropped and the old name is
+put back, so nothing changes. To undo a finished restore, stop the POS and rename the kept database back.
 No live restore button replaces a database while staff are selling.
 
 If cutover fails before any real PostgreSQL sales, stop the new server and return to the preserved

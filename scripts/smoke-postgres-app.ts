@@ -12,11 +12,11 @@ async function main(){
    const account=(await getUser(getDb(),user.id))!;
    const body=`${user.id}.${Date.now()}.${account.session_version}`;
    const cookie=`titopos_session=${body}.${createHmac('sha256',getSecret()).update(body).digest('base64url')}`;
-   for(const path of ['/items','/items/transfer','/api/products/export?format=csv','/api/products/export?format=xlsx','/users','/users/new','/owner/day','/customers','/suppliers','/finance','/items/new','/count','/receive','/export/sales.csv']){
+   for(const path of ['/','/alerts','/backup','/items','/items/transfer','/api/products/export?format=csv','/api/products/export?format=xlsx','/users','/users/new','/suppliers','/finance','/items/new','/count','/receive','/export/sales.csv']){
     const response=await fetch(`http://127.0.0.1:8000${path}`,{headers:{cookie},redirect:'manual',signal:AbortSignal.timeout(10000)});
-    const gates:Record<string,Permission>={'/owner/day':'daily_report','/customers':'customers','/suppliers':'suppliers','/finance':'income_expense','/items/new':'products_write','/count':'inventory_count','/receive':'purchase_create'};
+    const gates:Record<string,Permission>={'/api/products/export?format=csv':'products_write','/api/products/export?format=xlsx':'products_write','/suppliers':'suppliers','/finance':'income_expense','/items/new':'products_write','/count':'inventory_count','/receive':'purchase_create'};
     const permission=gates[path];
-    const restricted=role==='cashier'&&(['/users','/users/new'].includes(path)||!!permission&&!can(account,permission)||path==='/export/sales.csv'&&(!can(account,'daily_report')||!can(account,'report_turnover')));
+    const restricted=role==='cashier'&&(['/users','/users/new','/backup'].includes(path)||!!permission&&!can(account,permission)||path==='/export/sales.csv'&&(!can(account,'daily_report')||!can(account,'report_turnover')));
     if(response.status!==(restricted?403:200))throw new Error(`${role} ${path}: unexpected status ${response.status}`);
     if(path.includes('format=')){
      const bytes=Buffer.from(await response.arrayBuffer());

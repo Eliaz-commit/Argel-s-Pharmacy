@@ -1,5 +1,5 @@
 "use client";
-import { PackageX, ScanBarcode } from "lucide-react";
+import { PackageX, Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { completeSaleAction } from "@/lib/actions/sell";
@@ -21,7 +21,7 @@ function cashValue(text: string) {
         return null;
     }
 }
-/** Scan or search, build the sale, take cash, complete. The server re-checks everything. */
+/** Search by name, build the sale, take cash, complete. The server re-checks everything. */
 export function SellScreen({ owners,canDiscount=false }: {
     canDiscount?:boolean;
     owners: {
@@ -76,7 +76,7 @@ export function SellScreen({ owners,canDiscount=false }: {
                 setResults(rows);
         }, 150);
     }
-    // A scanner types the barcode then Enter: add it at once (also when only one item matches).
+    // Enter adds the item when the search found exactly one.
     async function onEnter() {
         clearTimeout(timer.current);
         const t = q.trim();
@@ -85,7 +85,7 @@ export function SellScreen({ owners,canDiscount=false }: {
         const rows = await lookup(t);
         if (!rows)
             return;
-        if (rows.length && (rows[0].barcode_match || rows.length === 1))
+        if (rows.length === 1)
             add(rows[0]);
         else
             setResults(rows);
@@ -140,9 +140,9 @@ export function SellScreen({ owners,canDiscount=false }: {
     }
     return (<div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_26rem]">
       <section aria-label="Find items">
-        <label htmlFor="search" className="mb-2 block font-semibold text-ink">Scan a barcode or type an item name</label>
+        <label htmlFor="search" className="mb-2 block font-semibold text-ink">Type an item name</label>
         <div className="relative">
-          <ScanBarcode aria-hidden className="pointer-events-none absolute inset-y-0 left-4 my-auto size-6 text-body"/>
+          <Search aria-hidden className="pointer-events-none absolute inset-y-0 left-4 my-auto size-6 text-body"/>
           <input id="search" ref={search} autoFocus autoComplete="off" placeholder="e.g. biogesic or paracetamol" value={q} onChange={(e) => onType(e.target.value)} onKeyDown={async (e) => {
             if (e.key === "Enter") {
                 e.preventDefault();
@@ -153,7 +153,7 @@ export function SellScreen({ owners,canDiscount=false }: {
 
         <div aria-live="polite" className="mt-4">
           {results === null ? (<p className="flex items-center gap-2 text-body">
-              Results appear here as you type. A scanned barcode goes straight into the sale.
+              Results appear here as you type. Tap an item to add it to the sale.
             </p>) : results.length === 0 ? (<div className="flex items-center gap-3 rounded-2xl border border-dashed border-line bg-card p-5 text-body">
               <PackageX aria-hidden className="size-6 shrink-0 text-muted"/>
               No item found. Check the spelling, or ask the owner to add it.

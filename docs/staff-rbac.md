@@ -25,7 +25,6 @@ and view their own same-day sales/slips for till operation. The named permission
 
 | Checkbox | Pages and actions |
 | --- | --- |
-| Customers | View, add, edit and deactivate customers at /customers |
 | Add / Update Products | Create/edit products and import catalog data |
 | Product Deletion | Deactivate/reactivate products; retained stock and sale history stays auditable |
 | Suppliers | View, add, edit and deactivate suppliers at /suppliers |
@@ -51,8 +50,8 @@ always see their own same-day receipts so they can serve customers and print sli
 
 ## New basic business features
 
-Customers and Suppliers provide searchable directories with contact details and active/inactive status.
-They are independent permissions. The receiving workflow remains the purchase-invoice equivalent:
+Suppliers is a searchable directory with contact details and active/inactive status. Receive picks
+the supplier from it. (A Customers directory existed earlier and was removed; its rows stay in the database.) The receiving workflow remains the purchase-invoice equivalent:
 creation records products, batches, costs, supplier text and stock, while full authority allows corrections.
 
 Income / Expense records append-only manual income and expense entries with their description,

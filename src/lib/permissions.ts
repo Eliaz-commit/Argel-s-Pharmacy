@@ -1,14 +1,14 @@
 import type { Actor } from './auth';
 export const PERMISSION_GROUPS = [
   { label: 'Operations & inventory', items: [
-    ['customers', 'Customers'], ['products_write', 'Add / update products'], ['products_delete', 'Product deletion'],
+    ['products_write', 'Add / update products'], ['products_delete', 'Product deletion'],
     ['suppliers', 'Suppliers'], ['inventory_count', 'Inventory count'],
   ] },
   { label: 'Purchasing & POS', items: [
     ['purchase_full', 'Purchase invoice — full authority'], ['purchase_create', 'Purchase invoice — creation'], ['sales_discount', 'Sales discount'],
   ] },
   { label: 'Reports & financials', items: [
-    ['income_expense', 'Income / expense'], ['daily_report', 'Daily report'], ['historical_report', 'Historical report'], ['report_turnover', 'Seeing turnover in reports'],
+    ['income_expense', 'Income / expense'], ['daily_report', "Today's figures in reports"], ['historical_report', 'Historical report'], ['report_turnover', 'Seeing turnover in reports'],
   ] },
 ] as const;
 export type Permission = typeof PERMISSION_GROUPS[number]['items'][number][0];

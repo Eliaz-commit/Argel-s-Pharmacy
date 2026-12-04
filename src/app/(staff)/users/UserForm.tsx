@@ -23,7 +23,7 @@ export function UserForm({user}:{user?:StaffProfile}){
   <fieldset className="grid gap-4"><legend className="mb-4 text-xl font-bold">Staff profile & login</legend>
    <div className="grid gap-4 sm:grid-cols-2">
     <Field id="name" label="Name"><Input id="name" name="name" value={name} onChange={e=>setName(e.target.value)} maxLength={120} required autoComplete="name"/></Field>
-    <Field id="login_code" label="Login code" hint="Letters or numbers; leading zeros are kept, e.g. 0001."><Input id="login_code" name="login_code" value={code} onChange={e=>setCode(e.target.value)} maxLength={32} pattern="[A-Za-z0-9_-]{1,32}" required autoComplete="off"/></Field>
+    <Field id="login_code" label="Login code" hint="Letters or numbers; leading zeros are kept, e.g. 0001."><Input id="login_code" name="login_code" value={code} onChange={e=>setCode(e.target.value)} maxLength={32} pattern="[A-Za-z0-9_\-]{1,32}" required autoComplete="off"/></Field>
     <Field id="password" label={user?'New password':'Password'} hint={user?'At least 5 characters. Leave blank to keep the current password or PIN.':'At least 5 characters.'}><Input id="password" type="password" name="password" minLength={5} maxLength={128} required={!user} autoComplete="new-password"/></Field>
     <Field id="role" label="Account type"><Select id="role" name="role" value={role} onChange={e=>setRole(e.target.value as 'owner'|'cashier')}><option value="cashier">Staff — assigned permissions</option><option value="owner">Owner — full access</option></Select></Field>
    </div>

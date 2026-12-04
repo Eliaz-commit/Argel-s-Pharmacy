@@ -54,7 +54,7 @@ describe("owner's phone views", () => {
         const handlers:Record<string,(event:unknown)=>void>={};
         const remove=vi.fn(async()=>true);
         runInNewContext(readFileSync('public/sw.js','utf8'),{URL,location:{origin:'http://localhost'},self:{addEventListener:(name:string,fn:(e:unknown)=>void)=>{handlers[name]=fn;},skipWaiting:()=>{},clients:{claim:async()=>{}}},caches:{keys:async()=>['owner-pages','owner-static'],delete:remove}});
-        const respondWith=vi.fn();handlers.fetch({request:{url:'http://localhost/owner/day',method:'GET',mode:'navigate'},respondWith});
+        const respondWith=vi.fn();handlers.fetch({request:{url:'http://localhost/owner/stock',method:'GET',mode:'navigate'},respondWith});
         expect(respondWith).not.toHaveBeenCalled();let clearing:Promise<unknown>|undefined;
         handlers.activate({waitUntil:(p:Promise<unknown>)=>{clearing=p;}});await clearing;
         expect(remove).toHaveBeenCalledWith('owner-pages');expect(remove).toHaveBeenCalledWith('owner-static');

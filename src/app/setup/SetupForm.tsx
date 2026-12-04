@@ -20,7 +20,7 @@ export function SetupForm() {
       <Field id="name" label="Your name">
         <Input name="name" defaultValue={v.name} required autoComplete="off"/>
       </Field>
-      <Field id="login_code" label="Login code"><Input id="login_code" name="login_code" defaultValue={v.login_code??'0001'} maxLength={32} pattern="[A-Za-z0-9_-]{1,32}" required/></Field>
+      <Field id="login_code" label="Login code"><Input id="login_code" name="login_code" defaultValue={v.login_code??'0001'} maxLength={32} pattern="[A-Za-z0-9_\-]{1,32}" required/></Field>
       <Field id="password" label="Choose a password" hint="At least 5 characters">
         <Input id="password" name="password" type="password" minLength={5} maxLength={128} required autoComplete="new-password"/>
       </Field>

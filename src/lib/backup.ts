@@ -1,7 +1,7 @@
 import 'server-only';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { existsSync, readdirSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
+import { readdirSync, rmSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { assertOwner, type Actor } from './auth';
 import { all, getDb, getSetting, one, run, setSetting, type Db } from './db';
@@ -29,26 +29,41 @@ export async function backupNow(kind: BackupKind = 'manual'): Promise<{ok:boolea
     });
     await execute(process.env.PG_RESTORE_PATH || 'pg_restore', ['--list', path], {windowsHide: true, timeout: 30000});
   } catch (e) {
-    // Subprocess error strings can contain connection details. Keep those out of UI and logs.
-    error = e instanceof BackupError ? e.message : 'PostgreSQL backup failed. Check pg_dump/pg_restore installation, database access and disk space.';
+    error = explain(e);
+    if (path) rmSync(path, { force: true }); // never leave a half-written file that looks like a backup
   }
   await run(db, 'INSERT INTO backup_log(started_at,finished_at,kind,path,ok,error) VALUES (?,?,?,?,?,?)', started, nowIso(), kind, path, error ? 0 : 1, error);
   if (error) return {ok:false,message:error};
   if (kind === 'scheduled') prune(folder, Number(await getSetting(db,'backup_keep','30')));
   return {ok:true,message:`Backed up to ${path}.`};
 }
+/** A plain reason for a failed backup. Raw subprocess output can contain connection details, so it is never shown. */
+export function explain(e: unknown): string {
+  if (e instanceof BackupError) return e.message;
+  const err = e as { code?: string | number; killed?: boolean; stderr?: string; path?: string };
+  const detail = String(err.stderr ?? '');
+  if (err.code === 'ENOENT') return 'pg_dump or pg_restore was not found. Set PG_DUMP_PATH and PG_RESTORE_PATH in .env.local to the PostgreSQL bin folder, then restart the POS.';
+  if (err.killed) return 'The backup took longer than 5 minutes and was stopped. Check the database server and try again.';
+  if (/permission denied for/i.test(detail)) return 'The POS database login cannot read every table. Run pnpm db:migrate with the admin login, then try again.';
+  if (/password authentication|could not connect|connection to server|Connection refused|timeout expired/i.test(detail)) return 'Could not connect to PostgreSQL. Check that the database service is running and DATABASE_URL is correct.';
+  if (/No space left|could not open output file/i.test(detail)) return 'Could not write the backup file. Check that the backup folder exists, is writable and has free space.';
+  return 'PostgreSQL backup failed. Check pg_dump/pg_restore installation, database access and disk space.';
+}
 export async function manualBackup(actor: Actor) { assertOwner(actor); return backupNow(); }
 export function prune(folder: string, keep: number) {
   const files = readdirSync(folder).filter(n=>/^titopos_\d+_scheduled\.dump$/.test(n)).sort();
   if (keep>0) for(const old of files.slice(0,-keep)) unlinkSync(join(folder,old));
 }
+/** Backup files in the folder, newest first. */
 export async function listBackups(db: Db) {
   const folder = await getSetting(db,'backup_dir');
   if(!isDir(folder)) return [];
-  return readdirSync(folder).filter(n=>/^titopos_.*\.dump$/.test(n)).sort().reverse()
-    .map(name=>({name,path:join(folder,name),madeAt:iso(statSync(join(folder,name)).mtime)}));
+  return readdirSync(folder).filter(n=>/^titopos_\d+_\w+\.dump$/.test(n)).sort().reverse().map(name=>{
+    const path=join(folder,name),stat=statSync(path);
+    return {name,path,bytes:stat.size,madeAt:iso(stat.mtime),kind:/_(scheduled|manual|pre_restore)\.dump$/.exec(name)?.[1] as BackupKind|undefined};
+  });
 }
-export async function findBackup(db: Db, name: string) { return (await listBackups(db)).find(b=>b.name===name); }
+export async function lastGoodBackup(db: Db) { return lastOk(db); }
 export async function backupStatus(db: Db): Promise<string|null> {
   if(!await getSetting(db,'backup_dir')) return 'PostgreSQL backups are not set up yet. The owner must choose a backup folder.';
   const last = await one<BackupLog>(db,'SELECT * FROM backup_log ORDER BY id DESC LIMIT 1');
@@ -63,11 +78,6 @@ export async function setBackupFolder(actor: Actor, text: string) {
   const probe=join(folder,`.titopos_write_${Date.now()}`);
   try { writeFileSync(probe,'ok'); unlinkSync(probe); } catch { throw new BackupError('Cannot write to that backup folder.'); }
   await setSetting(getDb(),'backup_dir',folder); return backupNow();
-}
-export async function restore(actor: Actor, path: string) {
-  assertOwner(actor);
-  if(!existsSync(path)) throw new BackupError('That backup is missing.');
-  throw new BackupError('PostgreSQL restores require stopping the POS first. Follow docs/postgresql.md to restore into a separate database and verify it before switching DATABASE_URL.');
 }
 export function startScheduler(everyMs=3600_000) {
   const g=globalThis as unknown as {__titoposBackupTimer?:NodeJS.Timeout};

@@ -86,7 +86,6 @@ export type LookupRow = {
     price: string;
     available: number;
     rx: boolean;
-    barcode_match: boolean;
 };
 /** What the sell screen's search box gets back. */
 export async function lookupItems(db: Db, q: string): Promise<LookupRow[]> {
@@ -96,7 +95,6 @@ export async function lookupItems(db: Db, q: string): Promise<LookupRow[]> {
     return (await searchItems(db, query)).map((r) => ({
         id: r.id, name: label(r), generic: r.generic_name, unit: r.unit, price_centavos: r.price_centavos,
         price: formatPesos(r.price_centavos), available: r.available, rx: Boolean(r.rx_required),
-        barcode_match: Boolean(r.barcode) && r.barcode === query,
     }));
 }
 export const itemChoices = async (db: Db) => (await all<Item>(db, "SELECT * FROM products WHERE active=1 ORDER BY lower(brand_name), strength_form"));

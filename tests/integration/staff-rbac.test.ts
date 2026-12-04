@@ -8,7 +8,7 @@ import { one,run } from '@/lib/db';
 import { createItem,setItemActive } from '@/lib/items';
 import { completeSale,getSale,canViewSale } from '@/lib/sales';
 import { salesSummary,salesCsv,staffDayActivity } from '@/lib/reports';
-import { contacts,saveContact,createCashEntry,cashEntries } from '@/lib/business';
+import { contacts,saveContact,createCashEntry,cashAnalytics,supplierNames } from '@/lib/business';
 import { todayPh,addDays } from '@/lib/time';
 const t=setupDb();
 const input=(more:Partial<StaffInput>={}):StaffInput=>({name:'New staff',login_code:'0010',password:'secure-password',role:'cashier',active:true,permissions:{},details:{title:'Pharmacist',phone:'09000000000',blood_group:'O+'},...more});
@@ -93,12 +93,14 @@ it('only permits discounts when granted and stores a recomputed net total',async
  await expect(completeSale(t.db,staff,[{itemId:item,qty:1}],1000,false,null,undefined,1000)).rejects.toThrow('less than');
 });
 
-it('protects customer, supplier and income/expense operations independently',async()=>{
- const owner=await actor(t.db,await makeOwner(t.db));const id=await saveStaff(t.db,owner,input({permissions:{customers:true}}));let staff=await actor(t.db,id);
- const contact={name:'Customer',phone:'123',address:'Address',note:'',active:true};
- await saveContact(t.db,staff,'customer',contact);expect(await contacts(t.db,staff,'customer')).toHaveLength(1);
- await expect(saveContact(t.db,staff,'supplier',contact)).rejects.toThrow('permission');
+it('protects supplier and income/expense operations independently',async()=>{
+ const owner=await actor(t.db,await makeOwner(t.db));const id=await saveStaff(t.db,owner,input({permissions:{suppliers:true}}));let staff=await actor(t.db,id);
+ const contact={name:'Supplier',phone:'123',address:'Address',note:'',active:true};
+ await saveContact(t.db,staff,'supplier',contact);expect(await contacts(t.db,staff,'supplier')).toHaveLength(1);
+ await saveContact(t.db,staff,'supplier',{...contact,name:'Gone',active:false});expect(await supplierNames(t.db)).toEqual(['Supplier']);
+ await expect(saveContact(t.db,staff,'customer' as 'supplier',contact)).rejects.toThrow('Only suppliers');
  await expect(createCashEntry(t.db,staff,'income','100','Reason')).rejects.toThrow('permission');
  await saveStaff(t.db,owner,input({id,password:'',permissions:{income_expense:true}}));staff=await actor(t.db,id);
- await createCashEntry(t.db,staff,'expense','50','Supplies');expect((await cashEntries(t.db,staff,todayPh()))[0].amount_centavos).toBe(5000);
+ await createCashEntry(t.db,staff,'expense','50','Supplies');expect((await cashAnalytics(t.db,staff,todayPh(),todayPh())).entries[0].amount_centavos).toBe(5000);
+ await expect(cashAnalytics(t.db,staff,addDays(todayPh(),-1),todayPh())).rejects.toThrow('permission');
 });

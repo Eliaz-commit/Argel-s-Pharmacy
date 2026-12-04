@@ -115,9 +115,9 @@ describe("selling", () => {
             }>(t.db, "SELECT SUM(qty) AS n FROM stock_movement WHERE batch_id=?", id))!.n);
         expect((await itemQty(t.db, bio))).toBe(80 - 3 - 7);
     });
-    it("the lookup puts an exact barcode first", async () => {
+    it("the lookup returns price and sellable stock", async () => {
         const [first] = (await lookupItems(t.db, "4800001"));
-        expect(first).toMatchObject({ id: bio, barcode_match: true, available: 80, price: "₱5.00" });
+        expect(first).toMatchObject({ id: bio, available: 80, price: "₱5.00" });
         expect((await lookupItems(t.db, "  "))).toEqual([]);
     });
 });

@@ -1,5 +1,5 @@
 "use client";
-import { ChartColumn, ClipboardCheck, Cross, HardDrive, LogOut, PackageMinus, PackagePlus, Pill, ShoppingCart, TriangleAlert, UserCog, UsersRound, type LucideIcon, } from "lucide-react";
+import { ChartColumn, ClipboardCheck, Cross, HardDrive, LogOut, PackageMinus, PackagePlus, Pill, ShoppingCart, TriangleAlert, UserCog, type LucideIcon, } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOutAction } from "@/lib/actions/auth";
@@ -17,11 +17,9 @@ const NAV: NavItem[] = [
     { href: "/items", label: "Items", Icon: Pill },
     { href: "/receive", label: "Receive", Icon: PackagePlus,permission:'purchase_create' },
     { href: "/count", label: "Count", Icon: ClipboardCheck,permission:'inventory_count' },
-    { href: '/customers',label:'Customers',Icon:UsersRound,permission:'customers' },
     { href: '/suppliers',label:'Suppliers',Icon:PackagePlus,permission:'suppliers' },
     { href: '/finance',label:'Income / expense',Icon:ChartColumn,permission:'income_expense' },
     { href: "/alerts", label: "Alerts", Icon: TriangleAlert },
-    { href: "/owner/day", label: "Daily report", Icon: UsersRound,permission:'daily_report' },
     { href: "/reports/summary", label: "Historical report", Icon: ChartColumn,permission:'historical_report' },
     { href: "/write-off", label: "Write-off", Icon: PackageMinus, owner: true },
     { href: "/users", label: "Staff", Icon: UserCog, owner: true },

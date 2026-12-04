@@ -5,6 +5,7 @@ import { label } from "../items";
 import { requireUser,requirePermission } from "../session";
 import { batchInfo, correctReceiptLine, countFromForm, parseReceiveRows, receive, writeOff, type ReceiveRow } from "../stock";
 import { done, failed, idOf, text, whole } from "./common";
+import { supplierNames } from "../business";
 export async function receiveAction(_: FormState, fd: FormData): Promise<FormState> {
     const user = await requirePermission('purchase_create');
     const db = getDb();
@@ -13,6 +14,9 @@ export async function receiveAction(_: FormState, fd: FormData): Promise<FormSta
     const rows: ReceiveRow[] = col("item").map((item, i) => ({
         item, lot: lots[i] ?? "", expiry: expiries[i] ?? "", qty: qtys[i] ?? "", cost: costs[i] ?? "",
     }));
+    const supplier = text(fd, "supplier");
+    if (supplier && !(await supplierNames(db)).includes(supplier))
+        return { errors: ["Pick the supplier from the list. Add new suppliers on the Suppliers page."], n: Date.now() };
     const { lines, errors, past } = (await parseReceiveRows(db, rows));
     if (errors.length)
         return { errors, n: Date.now() };
@@ -23,7 +27,7 @@ export async function receiveAction(_: FormState, fd: FormData): Promise<FormSta
         };
     let receiptId: number;
     try {
-        receiptId = (await receive(db, user.id, lines, text(fd, "supplier"), text(fd, "note")));
+        receiptId = (await receive(db, user.id, lines, supplier, text(fd, "note")));
     }
     catch (e) {
         return failed(e);

@@ -19,6 +19,7 @@ export function setupDb() {
         await engine.exec(readFileSync('database/001_schema.sql', 'utf8'));
         await engine.exec(readFileSync('database/002_permissions.sql','utf8'));
         await engine.exec(readFileSync('database/004_staff_rbac.sql','utf8'));
+        await engine.exec(readFileSync('database/005_cash_categories.sql','utf8'));
         const connection = { query: async (sql: string, params?: unknown[]) => {
                 const result = await engine.query<Record<string, unknown>>(sql, params);
                 const numeric = new Set(result.fields.filter(f => [20, 1700].includes(f.dataTypeID)).map(f => f.name));

@@ -8,7 +8,7 @@ async function main() {
     await db.query('BEGIN');
     await db.query('SELECT pg_advisory_xact_lock(748822)');
     await db.query('CREATE TABLE IF NOT EXISTS schema_migrations(version text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())');
-    for(const name of ['001_schema.sql','002_permissions.sql','003_backup_permissions.sql','004_staff_rbac.sql']){
+    for(const name of ['001_schema.sql','002_permissions.sql','003_backup_permissions.sql','004_staff_rbac.sql','005_cash_categories.sql']){
       if((await db.query('SELECT 1 FROM schema_migrations WHERE version=$1',[name])).rowCount)continue;
       await db.query(readFileSync(`database/${name}`,'utf8'));
       await db.query('INSERT INTO schema_migrations(version) VALUES($1)',[name]);

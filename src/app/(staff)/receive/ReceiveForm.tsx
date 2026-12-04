@@ -6,6 +6,7 @@ import { Banner } from "@/components/Banner";
 import { Button } from "@/components/Button";
 import { Field } from "@/components/Field";
 import { Input } from "@/components/Input";
+import { Select } from "@/components/Select";
 import { buttonClass, inputClass } from "@/components/styles";
 type Row = {
     item: string;
@@ -16,9 +17,10 @@ type Row = {
 };
 const blank = (): Row => ({ item: "", lot: "", expiry: "", qty: "", cost: "" });
 const MAX_ROWS = 30;
-/** One line per batch. Item: type part of the name and pick it from the list, or scan its barcode. */
-export function ReceiveForm({ choices }: {
+/** One line per batch. Item: type part of the name and pick it from the list. */
+export function ReceiveForm({ choices, suppliers }: {
     choices: string[];
+    suppliers: string[];
 }) {
     const [state, action] = useActionState(receiveAction, null);
     const [rows, setRows] = useState<Row[]>(() => Array.from({ length: 5 }, blank));
@@ -33,8 +35,11 @@ export function ReceiveForm({ choices }: {
       <Banner tone="warn" messages={state?.warnings}/>
 
       <div className="grid gap-4 rounded-2xl border border-line bg-card p-5 shadow-card sm:grid-cols-2">
-        <Field id="supplier" label="Supplier" hint="Optional">
-          <Input name="supplier" value={supplier} onChange={(e) => setSupplier(e.target.value)} autoComplete="off"/>
+        <Field id="supplier" label="Supplier" hint={suppliers.length ? "Optional. Missing one? Ask someone with Suppliers access to add it." : "No suppliers yet. Add them on the Suppliers page to pick one here."}>
+          <Select name="supplier" value={supplier} onChange={(e) => setSupplier(e.target.value)}>
+            <option value="">Not recorded</option>
+            {suppliers.map((s) => <option key={s}>{s}</option>)}
+          </Select>
         </Field>
         <Field id="note" label="Note" hint="Optional, e.g. invoice number">
           <Input name="note" value={note} onChange={(e) => setNote(e.target.value)} autoComplete="off"/>
@@ -43,7 +48,7 @@ export function ReceiveForm({ choices }: {
 
       <div className="rounded-2xl border border-line bg-card p-5 shadow-card">
         <p className="mb-4 text-body">
-          One line per batch. Type part of the item name and pick it from the list, or scan its barcode. Leave unused lines empty.
+          One line per batch. Type part of the item name and pick it from the list. Leave unused lines empty.
         </p>
         <datalist id="item-list">{choices.map((c) => <option key={c} value={c}/>)}</datalist>
         <div className="hidden grid-cols-[minmax(14rem,3fr)_repeat(4,minmax(7rem,1fr))] gap-2 pb-2 text-sm font-semibold text-body lg:grid">

@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+/* Own pharmacy design system (research decision 12): clean and clinical, large touch targets. */
+@theme {
+  --color-brand: #0f6cbd;
+  --color-brand-hover: #0b5a9e;
+  --color-brand-soft: #e8f1fb;
+  --color-mint: #0e9384;
+  --color-mint-ink: #0a6c61; /* mint dark enough for small text (WCAG AA) */
+  --color-mint-soft: #e6f6f4;
+  --color-canvas: #f4f6f9;
+  --color-card: #ffffff;
+  --color-sunken: #eef2f6;
+  --color-ink: #0f172a;
+  --color-body: #334155;
+  --color-muted: #64748b; /* AA on white only: use body text on canvas and sunken */
+  --color-line: #e2e8f0;
+  --color-danger: #d92d20;
+  --color-danger-hover: #b42318;
+  --color-danger-soft: #fef3f2;
+  --color-warn: #b54708;
+  --color-warn-soft: #fffaeb;
+  --color-rx: #6d28d9;
+  --color-rx-soft: #f5f3ff;
+
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.05), 0 1px 3px rgb(15 23 42 / 0.05);
+  --shadow-pop: 0 12px 32px rgb(15 23 42 / 0.18);
+}
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-figtree), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    background: var(--color-canvas);
+    color: var(--color-body);
+    font-size: 16px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    color: var(--color-ink);
+    text-wrap: balance;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+  dialog::backdrop {
+    background: rgb(15 23 42 / 0.45);
+  }
+  button, [role="button"], a {
+    touch-action: manipulation;
+  }
+}
+
+@media print {
+  html, body {
+    background: #fff;
+  }
+}

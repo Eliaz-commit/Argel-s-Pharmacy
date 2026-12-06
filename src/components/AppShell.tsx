@@ -1,5 +1,5 @@
 "use client";
-import { ChartColumn, ClipboardCheck, Cross, HardDrive, LogOut, PackageMinus, PackagePlus, Pill, ShoppingCart, TriangleAlert, UserCog, type LucideIcon, } from "lucide-react";
+import { ChartColumn, ClipboardCheck, Cross, HardDrive, LayoutDashboard, LogOut, PackageMinus, PackagePlus, Pill, ShoppingCart, TriangleAlert, UserCog, type LucideIcon, } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOutAction } from "@/lib/actions/auth";
@@ -13,6 +13,7 @@ type NavItem = {
     permission?: Permission;
 };
 const NAV: NavItem[] = [
+    { href: "/dashboard", label: "Dashboard", Icon: LayoutDashboard, owner: true },
     { href: "/", label: "Sell", Icon: ShoppingCart },
     { href: "/items", label: "Items", Icon: Pill },
     { href: "/receive", label: "Receive", Icon: PackagePlus,permission:'purchase_create' },
@@ -63,7 +64,7 @@ export function AppShell({ user, store, banner, children }: Props) {
         </Link>
         <nav aria-label="Main" className="flex flex-1 flex-col gap-1 overflow-y-auto px-3">
           {nav.map((n, i) => (<div key={n.href}>
-              {n.owner && !nav[i - 1]?.owner && <p className="mt-4 mb-1 px-3 text-xs font-semibold tracking-wide text-muted uppercase">Owner</p>}
+              {n.owner && i > 0 && !nav[i - 1].owner && <p className="mt-4 mb-1 px-3 text-xs font-semibold tracking-wide text-muted uppercase">Owner</p>}
               <NavLink n={n} path={path} className="flex min-h-12 items-center gap-3 rounded-xl px-3 font-medium text-body hover:bg-sunken hover:text-ink aria-[current=page]:bg-brand-soft aria-[current=page]:text-brand"/>
             </div>))}
         </nav>

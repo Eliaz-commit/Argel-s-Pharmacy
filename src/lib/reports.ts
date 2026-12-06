@@ -5,7 +5,7 @@ import { all, getSetting, one, type Db } from "./db";
 import { label, searchItems } from "./items";
 import { toCsv } from "./money";
 import { itemBatches, lastCounted, type Movement } from "./stock";
-import { addDays, csvTime, daysBetween, phDayBounds, todayPh } from "./time";
+import { addDays, csvTime, daysBetween, iso, phDayBounds, phDayOf, todayPh, utcNow } from "./time";
 import type { Sale } from "./sales";
 import { can,canReport,PermissionError,assertPermission } from './permissions';
 export function assertReportAccess(actor:Actor,from:string,to=from){if(!canReport(actor,from,to,todayPh()))throw new PermissionError();}
@@ -137,6 +137,58 @@ export async function salesSummary(db: Db, actor: Actor, from: string, to: strin
      GROUP BY i.id ORDER BY qty DESC, amount DESC LIMIT 10`, start, end));
     const money=can(actor,'report_turnover');
     return { count: done.n, total: money?done.total:0, expectedCash: money?done.total:0, voids:money?voids:voids.map(redactedSale), top:money?top:top.map(t=>({...t,amount:0})) };
+}
+/** Owner only: the dashboard's figures. Sales cover the 14 Philippine days up to today. The "so far"
+ *  figures stop at this time of day one week back, so a day still in progress is compared fairly. */
+export async function ownerDashboard(db: Db, actor: Actor) {
+    assertOwner(actor);
+    const today = todayPh(), from = addDays(today, -13);
+    const weekAgo = iso(new Date(utcNow().getTime() - 7 * 86400000));
+    const days = Array.from({ length: 14 }, (_, i) => ({ day: addDays(from, i), total: 0, count: 0 }));
+    const byDay = new Map(days.map((d) => [d.day, d]));
+    const sameTimeLastWeek = { total: 0, count: 0 };
+    let weekBeforeSoFar = 0;
+    for (const s of (await all<{
+        sold_at: string;
+        total_centavos: number;
+    }>(db, `SELECT sold_at, total_centavos FROM sales WHERE sold_at >= ? AND sold_at < ? AND voided_at IS NULL`,
+        phDayBounds(from)[0], phDayBounds(today)[1]))) {
+        const d = byDay.get(phDayOf(s.sold_at))!;
+        d.total += s.total_centavos;
+        d.count++;
+        if (s.sold_at < weekAgo) {
+            weekBeforeSoFar += s.total_centavos;
+            if (d === days[6]) {
+                sameTimeLastWeek.total += s.total_centavos;
+                sameTimeLastWeek.count++;
+            }
+        }
+    }
+    const items = (await one<{
+        total: number;
+        in_stock: number;
+    }>(db, `SELECT COUNT(*) AS total, COUNT(*) FILTER (WHERE qty > 0) AS in_stock FROM (SELECT i.id, COALESCE(SUM(b.on_hand), 0) AS qty
+     FROM products i LEFT JOIN batches b ON b.item_id = i.id WHERE i.active = 1 GROUP BY i.id) t`))!;
+    // Valued at selling price: purchase cost is optional when receiving, so it is often missing.
+    const categories = (await all<{
+        name: string;
+        value: number;
+    }>(db, `SELECT COALESCE(c.name, 'No category') AS name, SUM(b.on_hand * i.price_centavos) AS value
+     FROM batches b JOIN products i ON i.id = b.item_id LEFT JOIN categories c ON c.id = i.category_id
+     WHERE b.on_hand > 0 GROUP BY 1 ORDER BY value DESC, name`));
+    // Five colours, then grey: a sixth category keeps its own name, more than six fold into "Other categories".
+    const rest = categories.slice(5).reduce((n, c) => n + c.value, 0);
+    const urgency = (r: { qty: number; reorder_level: number }) => r.qty / Math.max(r.reorder_level, 1);
+    return {
+        today, days, sameTimeLastWeek, weekBeforeSoFar,
+        weekSoFar: days.slice(7).reduce((n, d) => n + d.total, 0),
+        items,
+        stock: { total: categories.reduce((n, c) => n + c.value, 0),
+            groups: categories.length > 6 ? [...categories.slice(0, 5), { name: "Other categories", value: rest }] : categories },
+        low: (await lowStock(db)).sort((a, b) => urgency(a) - urgency(b)),
+        expired: (await expiryLists(db, today)).expired.length,
+        top: (await salesSummary(db, actor, addDays(today, -6), today)).top.slice(0, 6),
+    };
 }
 type SalesCsvRow = {
     sale_discount_total: number;
